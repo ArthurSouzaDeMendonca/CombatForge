@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.routers import ( usuario_router, autenticacao_router, personagem_router, criatura_router,
-                          magia_router, equipamento_router, habilidade_router, campanha_router )
+                          magia_router, equipamento_router, habilidade_router, campanha_router,condicao_router, condicao_aplicada_router )
                         
 
 app = FastAPI(
@@ -13,8 +13,6 @@ app = FastAPI(
     version="1.0.0",
 )
 
-
-# Registra as rotas de usuários.
 app.include_router(usuario_router.router)
 app.include_router(autenticacao_router.router)
 app.include_router(personagem_router.router)
@@ -23,8 +21,9 @@ app.include_router(magia_router.router)
 app.include_router(equipamento_router.router)
 app.include_router(habilidade_router.router)
 app.include_router(campanha_router.router)
-
+app.include_router(condicao_router.router)
+app.include_router(condicao_aplicada_router.router)
 
 @app.get("/")
 def root(db: Session = Depends(get_db)):
-    return {"message": "CombatForge API funcionando!"}
+    return {"message": "CombatForge API funcionando"}
