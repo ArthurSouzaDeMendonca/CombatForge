@@ -4,7 +4,8 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.routers import ( usuario_router, autenticacao_router, personagem_router, criatura_router,
-                          magia_router, equipamento_router, habilidade_router, campanha_router,condicao_router, condicao_aplicada_router )
+                          magia_router, equipamento_router, habilidade_router, campanha_router,condicao_router, condicao_aplicada_router,
+                           campanha_criatura_router )
                         
 
 app = FastAPI(
@@ -23,6 +24,7 @@ app.include_router(habilidade_router.router)
 app.include_router(campanha_router.router)
 app.include_router(condicao_router.router)
 app.include_router(condicao_aplicada_router.router)
+app.include_router(campanha_criatura_router.router)
 
 @app.get("/")
 def root(db: Session = Depends(get_db)):
