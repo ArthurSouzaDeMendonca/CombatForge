@@ -1668,3 +1668,204 @@
   border-color: #b99b72;
   color: #8b4935;
 }
+
+
+.campaign-invite {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 1px solid #d8c5a2;
+  border-radius: 3px;
+  background: #ecdfc2;
+  color: #806c50;
+  font-family: inherit;
+  font-size: 11px;
+}
+
+.campaign-invite strong {
+  display: inline;
+  margin-left: 3px;
+  color: #59452f;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.copy-invite-button {
+  padding: 5px 9px;
+  border: 1px solid #b99b68;
+  border-radius: 3px;
+  background: #e1cda6;
+  color: #654a2b;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.copy-invite-button:hover {
+  background: #d4bd8e;
+}
+
+/* ========================================
+   BOTÃO DE EXCLUIR
+   ======================================== */
+
+.delete-campaign-button {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 7px;
+  border: 1px solid #d6b8a8;
+  border-radius: 3px;
+  background: transparent;
+  color: #945440;
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.delete-campaign-button:hover {
+  background: #f0ddca;
+}
+
+/* ========================================
+   MODAL DE CONFIRMAÇÃO
+   ======================================== */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(45, 33, 20, 0.65);
+  backdrop-filter: blur(3px);
+}
+
+.confirmation-modal {
+  position: relative;
+  width: 100%;
+  max-width: 370px;
+  padding: 28px;
+  border: 1px solid #a98b5e;
+  border-radius: 4px;
+  background: #f3e5c7;
+  color: #493a2b;
+  box-shadow:
+    0 12px 35px #24180f40,
+    inset 0 0 0 4px #f3e5c7,
+    inset 0 0 0 5px #d3bd94;
+  text-align: center;
+}
+
+.confirmation-modal h3 {
+  margin: 0 0 12px;
+  color: #4e3923;
+  font-family: "Cinzel", serif;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.confirmation-modal p {
+  margin: 10px 0;
+  color: #806849;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.confirmation-modal p strong {
+  color: #49351f;
+}
+
+.modal-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  margin: 0 auto 15px;
+  border: 1px solid #b77b60;
+  border-radius: 50%;
+  background: #edddc5;
+  color: #945440;
+  font-family: "Cinzel", serif;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.confirmation-modal .modal-warning {
+  margin: 15px 0 20px;
+  padding: 10px;
+  border: 1px solid #dfc4aa;
+  background: #eddfc8;
+  color: #945440;
+  font-size: 11px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.modal-actions button {
+  min-width: 115px;
+  padding: 10px 14px;
+  border-radius: 3px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.modal-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.modal-cancel-button {
+  border: 1px solid #b99b68;
+  background: #e5d3b0;
+  color: #654a2b;
+}
+
+.modal-cancel-button:hover:not(:disabled) {
+  background: #d8c299;
+}
+
+.modal-confirm-button {
+  border: 1px solid #854b37;
+  background: #854b37;
+  color: #fff0d7;
+}
+
+.modal-confirm-button:hover:not(:disabled) {
+  background: #6f3b2c;
+}
+
+@media (max-width: 480px) {
+  .confirmation-modal {
+    padding: 24px 18px;
+  }
+
+  .modal-actions {
+    flex-direction: column;
+  }
+
+  .modal-actions button {
+    width: 100%;
+  }
+}

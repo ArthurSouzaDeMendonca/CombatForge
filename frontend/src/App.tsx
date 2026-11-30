@@ -8,38 +8,11 @@ import {
   type Usuario,
 } from "./services/auth";
 import "./App.css";
-
-type Campanha = {
-  id: number;
-  nome: string;
-  mestre: string;
-  jogadores: number;
-  descricao: string;
-  status: "Em andamento" | "Preparação";
-  cor: string;
-};
-
-const campanhas: Campanha[] = [
-  {
-    id: 1,
-    nome: "As Crônicas de Valdoren",
-    mestre: "Arthur",
-    jogadores: 4,
-    descricao: "Uma jornada por terras antigas, mistérios e criaturas esquecidas.",
-    status: "Em andamento",
-    cor: "purple",
-  },
-  {
-    id: 2,
-    nome: "A Última Chama",
-    mestre: "Arthur",
-    jogadores: 3,
-    descricao: "Heróis precisam impedir que uma antiga profecia se cumpra.",
-    status: "Preparação",
-    cor: "orange",
-  },
-];
-
+import {
+  listarCampanhas,
+  excluirCampanha,
+  type Campanha,
+} from "./services/campanhas";
 
 function Login({ onLogin }: { onLogin: (usuario: Usuario) => void }) {
   const [modoCadastro, setModoCadastro] = useState(false);
@@ -247,12 +220,45 @@ function Login({ onLogin }: { onLogin: (usuario: Usuario) => void }) {
 
 
 function Dashboard({ onLogout, usuario }: { onLogout: () => void; usuario: Usuario; }) {
-  const [pagina, setPagina] = useState("Visão geral");
-  const [busca, setBusca] = useState("");
 
-  const campanhasFiltradas = campanhas.filter((campanha) =>
-    campanha.nome.toLowerCase().includes(busca.toLowerCase()),
-  );
+  const [campanhaParaExcluir, setCampanhaParaExcluir] =
+  useState<Campanha | null>(null);
+
+const [excluindoCampanha, setExcluindoCampanha] = useState(false);
+const [erroExclusao, setErroExclusao] = useState("");
+const [codigoCopiadoId, setCodigoCopiadoId] = useState<number | null>(null);
+const [pagina, setPagina] = useState("Visão geral");
+const [busca, setBusca] = useState("");
+
+  const [campanhas, setCampanhas] = useState<Campanha[]>([]);
+  const [carregandoCampanhas, setCarregandoCampanhas] = useState(true);
+  const [erroCampanhas, setErroCampanhas] = useState("");
+
+  useEffect(() => {
+    async function carregarCampanhas() {
+      try {
+        setErroCampanhas("");
+
+        const dados = await listarCampanhas();
+        setCampanhas(dados);
+      } catch (error) {
+        setErroCampanhas(
+          error instanceof Error
+            ? error.message
+            : "Erro ao carregar campanhas.",
+        );
+      } finally {
+        setCarregandoCampanhas(false);
+      }
+    }
+
+    carregarCampanhas();
+  }, []);
+
+const campanhasFiltradas = campanhas.filter((campanha) =>
+  campanha.nome.toLowerCase().includes(busca.toLowerCase()),
+);
+
 
   const menu = [
     { nome: "Visão geral", simbolo: "⌂" },
@@ -260,6 +266,42 @@ function Dashboard({ onLogout, usuario }: { onLogout: () => void; usuario: Usuar
     { nome: "Personagens", simbolo: "♙" },
     { nome: "Criaturas", simbolo: "♜" },
   ];
+
+
+  async function copiarCodigoConvite(campanha: Campanha) {
+    try {
+      await navigator.clipboard.writeText(campanha.codigo_convite);
+      setCodigoCopiadoId(campanha.id);
+    } catch {
+      window.prompt("Copie o código de convite:", campanha.codigo_convite);
+    }
+  }
+
+  async function confirmarExclusao() {
+    if (!campanhaParaExcluir) return;
+
+    setExcluindoCampanha(true);
+    setErroExclusao("");
+
+    try {
+      await excluirCampanha(campanhaParaExcluir.id);
+
+      setCampanhas((atuais) =>
+        atuais.filter((campanha) => campanha.id !== campanhaParaExcluir.id),
+      );
+
+      setCampanhaParaExcluir(null);
+    } catch (error) {
+      setErroExclusao(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível excluir a campanha.",
+      );
+    } finally {
+      setExcluindoCampanha(false);
+    }
+  }
+
 
   return (
     <div className="app">
@@ -349,7 +391,7 @@ function Dashboard({ onLogout, usuario }: { onLogout: () => void; usuario: Usuar
               <div className="stat-icon purple-icon">⚔</div>
               <div className="stat-info">
                 <span>Campanhas</span>
-                <strong>2</strong>
+                <strong>{campanhas.length}</strong>
                 <small>Suas aventuras</small>
               </div>
             </div>
@@ -395,59 +437,157 @@ function Dashboard({ onLogout, usuario }: { onLogout: () => void; usuario: Usuar
               </div>
             </div>
 
+            
             <div className="campaign-grid">
-              {campanhasFiltradas.map((campanha) => (
-                <article className="campaign-card" key={campanha.id}>
-                  <div className={`campaign-banner ${campanha.cor}`}>
-                    <div className="banner-symbol">✦</div>
-                    <span className="banner-label">D&D 5ª EDIÇÃO</span>
-                    <div className="banner-decoration">✧</div>
-                  </div>
-
-                  <div className="campaign-card-content">
-                    <div className="campaign-title-row">
-                      <h4>{campanha.nome}</h4>
-
-                      <span
-                        className={`campaign-status ${
-                          campanha.status === "Em andamento"
-                            ? "status-active"
-                            : "status-preparing"
-                        }`}
-                      >
-                        {campanha.status}
-                      </span>
-                    </div>
-
-                    <p className="campaign-description">
-                      {campanha.descricao}
-                    </p>
-
-                    <div className="campaign-meta">
-                      <span>♙ {campanha.jogadores} jogadores</span>
-                      <span>♛ Mestre: {campanha.mestre}</span>
-                    </div>
-
-                    <button className="campaign-button">
-                      Abrir campanha <span>→</span>
-                    </button>
-                  </div>
-                </article>
-              ))}
-
-              {campanhasFiltradas.length === 0 && (
+              {carregandoCampanhas && (
                 <div className="empty-state">
-                  Nenhuma campanha encontrada.
+                  Carregando suas campanhas...
                 </div>
               )}
 
-              <button className="new-campaign-card">
-                <span className="new-campaign-icon">＋</span>
-                <strong>Iniciar uma nova aventura</strong>
-                <span>Crie uma campanha e reúna seu grupo.</span>
-              </button>
-            </div>
+              {!carregandoCampanhas && erroCampanhas && (
+                <div className="empty-state">
+                  {erroCampanhas}
+                </div>
+              )}
+
+              {!carregandoCampanhas &&
+                !erroCampanhas &&
+                campanhasFiltradas.map((campanha) => (
+                  <article className="campaign-card" key={campanha.id}>
+                    <div className="campaign-banner purple">
+                      <div className="banner-symbol">✦</div>
+                      <span className="banner-label">D&D 5ª EDIÇÃO</span>
+                      <div className="banner-decoration">✧</div>
+                    </div>
+
+                    <div className="campaign-card-content">
+                      <div className="campaign-title-row">
+                        <h4>{campanha.nome}</h4>
+                      </div>
+
+                      <p className="campaign-description">
+                        {campanha.descricao || "Nenhuma descrição cadastrada."}
+                      </p>
+
+                      
+                      <div className="campaign-meta">
+                        <span>♛ Mestre: {campanha.nome_mestre}</span>
+                        <span>
+                          Criada em:{" "}
+                          {new Date(campanha.data_criacao).toLocaleDateString("pt-BR")}
+                        </span>
+                      </div>
+
+                      <div className="campaign-invite">
+                        <span>
+                          Código de convite: <strong>{campanha.codigo_convite}</strong>
+                        </span>
+
+                        <button
+                          className="copy-invite-button"
+                          onClick={() => copiarCodigoConvite(campanha)}
+                        >
+                          {codigoCopiadoId === campanha.id ? "Copiado!" : "Copiar código"}
+                        </button>
+                      </div>
+
+                      {campanha.papel_usuario === "MESTRE" && (
+                        <button
+                          className="delete-campaign-button"
+                          onClick={() => {
+                            setErroExclusao("");
+                            setCampanhaParaExcluir(campanha);
+                          }}
+                        >
+                          Excluir campanha
+                        </button>
+                      )}
+
+
+                      <button className="campaign-button">
+                        Abrir campanha <span>→</span>
+                      </button>
+                    </div>
+                  </article>
+                ))}
+
+  {!carregandoCampanhas &&
+    !erroCampanhas &&
+    campanhas.length === 0 && (
+      <div className="empty-state">
+        Você ainda não participa de nenhuma campanha.
+      </div>
+    )}
+
+  {!carregandoCampanhas &&
+    !erroCampanhas &&
+    campanhas.length > 0 &&
+    campanhasFiltradas.length === 0 && (
+      <div className="empty-state">
+        Nenhuma campanha encontrada.
+      </div>
+    )}
+
+  <button className="new-campaign-card">
+    <span className="new-campaign-icon">＋</span>
+    <strong>Iniciar uma nova aventura</strong>
+    <span>Crie uma campanha e reúna seu grupo.</span>
+  </button>
+</div>
+
           </section>
+
+          
+{campanhaParaExcluir && (
+  <div className="modal-overlay">
+    <div
+      className="confirmation-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="delete-modal-title"
+    >
+      <div className="modal-icon">!</div>
+
+      <h3 id="delete-modal-title">Tem certeza?</h3>
+
+      <p>
+        Você está prestes a excluir a campanha{" "}
+        <strong>{campanhaParaExcluir.nome}</strong>.
+      </p>
+
+      <p className="modal-warning">
+        Essa ação não poderá ser desfeita. Todos os dados vinculados
+        à campanha também poderão ser afetados.
+      </p>
+
+      {erroExclusao && (
+        <p className="login-error" role="alert">
+          {erroExclusao}
+        </p>
+      )}
+
+      <div className="modal-actions">
+        <button
+          className="modal-cancel-button"
+          onClick={() => setCampanhaParaExcluir(null)}
+          disabled={excluindoCampanha}
+        >
+          Cancelar
+        </button>
+
+        <button
+          className="modal-confirm-button"
+          onClick={confirmarExclusao}
+          disabled={excluindoCampanha}
+        >
+          {excluindoCampanha ? "Excluindo..." : "Sim, excluir"}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
+
 
           <footer className="page-footer">
             <span>COMBATFORGE</span>

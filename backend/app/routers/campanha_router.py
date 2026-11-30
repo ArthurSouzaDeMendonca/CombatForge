@@ -171,6 +171,7 @@ def listar_campanhas(
         select(
             Campanha,
             Usuario.nome.label("nome_mestre"),
+            CampanhaUsuario.papel.label("papel_usuario"),
         )
         # Filtra campanhas das quais o usuário atual participa.
         .join(
@@ -204,8 +205,9 @@ def listar_campanhas(
             descricao=campanha.descricao,
             data_criacao=campanha.data_criacao,
             codigo_convite=campanha.codigo_convite,
+            papel_usuario=papel_usuario,
         )
-        for campanha, nome_mestre in resultados
+        for campanha, nome_mestre, papel_usuario in resultados
     ]
 
 @router.put(

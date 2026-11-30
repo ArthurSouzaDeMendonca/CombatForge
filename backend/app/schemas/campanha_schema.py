@@ -15,6 +15,7 @@ class CampanhaResponse(BaseModel):
     descricao: str | None
     data_criacao: datetime
     codigo_convite: str
+    papel_usuario: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
