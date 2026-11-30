@@ -98,14 +98,21 @@ def atualizar_condicao(
     db: Session = Depends(get_db),
     usuario: Usuario = Depends(get_usuario_atual),
 ):
-    condicao = db.scalar(
-        select(Condicao).where(
-            Condicao.id == condicao_id,
-            Condicao.usuario_id == usuario.id,
-        )
-    )
+    condicao = db.get(Condicao, condicao_id)
 
     if condicao is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Condição não encontrada.",
+        )
+
+    if condicao.usuario_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Condições oficiais não podem ser editadas.",
+        )
+
+    if condicao.usuario_id != usuario.id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Condição personalizada não encontrada.",
@@ -142,6 +149,10 @@ def atualizar_condicao(
 
     return condicao
 
+
+
+
+
 @router.delete(
     "/{condicao_id}",
     status_code=status.HTTP_204_NO_CONTENT,
@@ -151,14 +162,21 @@ def excluir_condicao(
     db: Session = Depends(get_db),
     usuario: Usuario = Depends(get_usuario_atual),
 ):
-    condicao = db.scalar(
-        select(Condicao).where(
-            Condicao.id == condicao_id,
-            Condicao.usuario_id == usuario.id,
-        )
-    )
+    condicao = db.get(Condicao, condicao_id)
 
     if condicao is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Condição não encontrada.",
+        )
+
+    if condicao.usuario_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Condições oficiais não podem ser excluídas.",
+        )
+
+    if condicao.usuario_id != usuario.id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Condição personalizada não encontrada.",
