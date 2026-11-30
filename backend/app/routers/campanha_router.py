@@ -16,13 +16,18 @@ from app.models.combate_participante import CombateParticipante
 from app.models.criatura import Criatura
 from app.models.personagem import Personagem
 from app.models.usuario import Usuario
+from app.models.solicitacao_campanha import SolicitacaoCampanha
 
 from app.schemas.campanha_schema import (
     CampanhaCreate,
-    CampanhaEntrar,
     CampanhaParticipanteResponse,
     CampanhaResponse,
     CampanhaUpdate,
+    CampanhaBuscaResponse,
+    SolicitacaoCampanhaCreate,
+    SolicitacaoCampanhaResponse,
+    SolicitacaoCampanhaPendenteResponse,
+    SolicitacaoCampanhaDecisao,
 )
 
 from app.schemas.combate_schema import (
@@ -299,12 +304,45 @@ def excluir_campanha(
     db.delete(campanha)
     db.commit()
 
-@router.post(
-    "/entrar",
-    response_model=CampanhaResponse,
+
+@router.get(
+    "/buscar/{codigo_convite}",
+    response_model=CampanhaBuscaResponse,
 )
-def entrar_em_campanha(
-    dados: CampanhaEntrar,
+def buscar_campanha_por_codigo(
+    codigo_convite: str,
+    db: Session = Depends(get_db),
+    usuario: Usuario = Depends(get_usuario_atual),
+):
+    campanha = db.scalar(
+        select(Campanha).where(
+            Campanha.codigo_convite == codigo_convite.strip().upper()
+        )
+    )
+
+    if campanha is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Código de convite inválido.",
+        )
+
+    nome_mestre = obter_nome_mestre(campanha.id, db)
+
+    return CampanhaBuscaResponse(
+        id=campanha.id,
+        nome=campanha.nome,
+        nome_mestre=nome_mestre,
+        descricao=campanha.descricao,
+    )
+
+
+@router.post(
+    "/solicitar",
+    response_model=SolicitacaoCampanhaResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def solicitar_entrada_campanha(
+    dados: SolicitacaoCampanhaCreate,
     db: Session = Depends(get_db),
     usuario: Usuario = Depends(get_usuario_atual),
 ):
@@ -346,32 +384,198 @@ def entrar_em_campanha(
             detail="Personagem não encontrado.",
         )
 
-    associacao = CampanhaUsuario(
+    solicitacao_existente = db.scalar(
+        select(SolicitacaoCampanha).where(
+            SolicitacaoCampanha.campanha_id == campanha.id,
+            SolicitacaoCampanha.usuario_id == usuario.id,
+            SolicitacaoCampanha.status == "PENDENTE",
+        )
+    )
+
+    if solicitacao_existente is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Você já possui uma solicitação pendente nesta campanha.",
+        )
+
+    solicitacao = SolicitacaoCampanha(
         campanha_id=campanha.id,
         usuario_id=usuario.id,
-        papel="JOGADOR",
         personagem_id=personagem.id,
+        status="PENDENTE",
     )
 
     try:
-        db.add(associacao)
+        db.add(solicitacao)
         db.commit()
+        db.refresh(solicitacao)
 
     except IntegrityError:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Não foi possível entrar na campanha.",
+            detail="Já existe uma solicitação pendente para esta campanha.",
         )
 
-    return CampanhaResponse(
-        id=campanha.id,
-        nome=campanha.nome,
-        nome_mestre=obter_nome_mestre(campanha.id, db),
-        descricao=campanha.descricao,
-        data_criacao=campanha.data_criacao,
-        codigo_convite=campanha.codigo_convite,
+    return solicitacao
+
+
+@router.get(
+    "/{campanha_id}/solicitacoes",
+    response_model=list[SolicitacaoCampanhaPendenteResponse],
 )
+def listar_solicitacoes_campanha(
+    campanha_id: int,
+    db: Session = Depends(get_db),
+    usuario: Usuario = Depends(get_usuario_atual),
+):
+    associacao = db.scalar(
+        select(CampanhaUsuario).where(
+            CampanhaUsuario.campanha_id == campanha_id,
+            CampanhaUsuario.usuario_id == usuario.id,
+        )
+    )
+
+    if associacao is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Campanha não encontrada.",
+        )
+
+    if associacao.papel != "MESTRE":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Apenas o Mestre pode visualizar as solicitações.",
+        )
+
+    consulta = (
+        select(
+            SolicitacaoCampanha.id,
+            SolicitacaoCampanha.usuario_id,
+            Usuario.nome.label("nome_usuario"),
+            SolicitacaoCampanha.personagem_id,
+            Personagem.nome.label("nome_personagem"),
+            SolicitacaoCampanha.data_criacao,
+        )
+        .join(
+            Usuario,
+            Usuario.id == SolicitacaoCampanha.usuario_id,
+        )
+        .join(
+            Personagem,
+            Personagem.id == SolicitacaoCampanha.personagem_id,
+        )
+        .where(
+            SolicitacaoCampanha.campanha_id == campanha_id,
+            SolicitacaoCampanha.status == "PENDENTE",
+        )
+        .order_by(SolicitacaoCampanha.data_criacao)
+    )
+
+    resultados = db.execute(consulta).all()
+
+    return [
+        SolicitacaoCampanhaPendenteResponse(
+            id=resultado.id,
+            usuario_id=resultado.usuario_id,
+            nome_usuario=resultado.nome_usuario,
+            personagem_id=resultado.personagem_id,
+            nome_personagem=resultado.nome_personagem,
+            data_criacao=resultado.data_criacao,
+        )
+        for resultado in resultados
+    ]
+
+
+@router.post(
+    "/{campanha_id}/solicitacoes/{solicitacao_id}/decisao",
+    response_model=SolicitacaoCampanhaResponse,
+)
+def decidir_solicitacao_campanha(
+    campanha_id: int,
+    solicitacao_id: int,
+    dados: SolicitacaoCampanhaDecisao,
+    db: Session = Depends(get_db),
+    usuario: Usuario = Depends(get_usuario_atual),
+):
+    associacao = db.scalar(
+        select(CampanhaUsuario).where(
+            CampanhaUsuario.campanha_id == campanha_id,
+            CampanhaUsuario.usuario_id == usuario.id,
+        )
+    )
+
+    if associacao is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Campanha não encontrada.",
+        )
+
+    if associacao.papel != "MESTRE":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Apenas o Mestre pode decidir solicitações.",
+        )
+
+    solicitacao = db.scalar(
+        select(SolicitacaoCampanha).where(
+            SolicitacaoCampanha.id == solicitacao_id,
+            SolicitacaoCampanha.campanha_id == campanha_id,
+        )
+    )
+
+    if solicitacao is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Solicitação não encontrada.",
+        )
+
+    if solicitacao.status != "PENDENTE":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Esta solicitação já foi respondida.",
+        )
+
+    if dados.aprovada:
+        associacao_existente = db.scalar(
+            select(CampanhaUsuario).where(
+                CampanhaUsuario.campanha_id == campanha_id,
+                CampanhaUsuario.usuario_id == solicitacao.usuario_id,
+            )
+        )
+
+        if associacao_existente is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Este jogador já participa da campanha.",
+            )
+
+        nova_associacao = CampanhaUsuario(
+            campanha_id=campanha_id,
+            usuario_id=solicitacao.usuario_id,
+            papel="JOGADOR",
+            personagem_id=solicitacao.personagem_id,
+        )
+
+        db.add(nova_associacao)
+        solicitacao.status = "APROVADA"
+
+    else:
+        solicitacao.status = "RECUSADA"
+
+    try:
+        db.commit()
+        db.refresh(solicitacao)
+
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Não foi possível processar esta solicitação.",
+        )
+
+    return solicitacao
+
 
 @router.get(
     "/{campanha_id}/participantes",

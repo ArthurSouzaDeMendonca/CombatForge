@@ -33,3 +33,37 @@ class CampanhaParticipanteResponse(BaseModel):
     papel: str
     personagem_id: int | None
     nome_personagem: str | None
+
+
+class CampanhaBuscaResponse(BaseModel):
+    id: int
+    nome: str
+    nome_mestre: str
+    descricao: str | None
+
+
+class SolicitacaoCampanhaCreate(BaseModel):
+    codigo_convite: str = Field(min_length=12, max_length=12)
+    personagem_id: int = Field(gt=0)
+
+
+class SolicitacaoCampanhaResponse(BaseModel):
+    id: int
+    campanha_id: int
+    status: str
+    data_criacao: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class SolicitacaoCampanhaPendenteResponse(BaseModel):
+    id: int
+    usuario_id: int
+    nome_usuario: str
+    personagem_id: int
+    nome_personagem: str
+    data_criacao: datetime
+
+
+class SolicitacaoCampanhaDecisao(BaseModel):
+    aprovada: bool

@@ -11,3 +11,4 @@ from app.models.combate_participante import CombateParticipante
 from app.models.condicao import Condicao
 from app.models.condicao_aplicada import CondicaoAplicada
 from app.models.campanha_criatura import CampanhaCriatura
+from app.models.solicitacao_campanha import SolicitacaoCampanha
