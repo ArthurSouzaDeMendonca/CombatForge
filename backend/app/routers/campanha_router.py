@@ -146,6 +146,7 @@ def criar_campanha(
                 descricao=campanha.descricao,
                 data_criacao=campanha.data_criacao,
                 codigo_convite=campanha.codigo_convite,
+                papel_usuario="MESTRE",
 )
 
         except IntegrityError:
@@ -206,6 +207,7 @@ def listar_campanhas(
             data_criacao=campanha.data_criacao,
             codigo_convite=campanha.codigo_convite,
             papel_usuario=papel_usuario,
+            
         )
         for campanha, nome_mestre, papel_usuario in resultados
     ]

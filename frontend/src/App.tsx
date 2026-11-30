@@ -10,6 +10,7 @@ import {
 import "./App.css";
 import {
   listarCampanhas,
+  criarCampanha,
   excluirCampanha,
   type Campanha,
 } from "./services/campanhas";
@@ -234,6 +235,12 @@ const [busca, setBusca] = useState("");
   const [carregandoCampanhas, setCarregandoCampanhas] = useState(true);
   const [erroCampanhas, setErroCampanhas] = useState("");
 
+const [modalCriacaoAberto, setModalCriacaoAberto] = useState(false);
+const [nomeNovaCampanha, setNomeNovaCampanha] = useState("");
+const [descricaoNovaCampanha, setDescricaoNovaCampanha] = useState("");
+const [salvandoCampanha, setSalvandoCampanha] = useState(false);
+const [erroCriacao, setErroCriacao] = useState("");
+
   useEffect(() => {
     async function carregarCampanhas() {
       try {
@@ -302,6 +309,41 @@ const campanhasFiltradas = campanhas.filter((campanha) =>
     }
   }
 
+  async function salvarNovaCampanha(event: React.FormEvent<HTMLFormElement>) {
+  event.preventDefault();
+
+  const nome = nomeNovaCampanha.trim();
+  const descricao = descricaoNovaCampanha.trim();
+
+  if (!nome) {
+    setErroCriacao("Informe o nome da campanha.");
+    return;
+  }
+
+  setSalvandoCampanha(true);
+  setErroCriacao("");
+
+  try {
+    const novaCampanha = await criarCampanha(
+      nome,
+      descricao || null,
+    );
+
+    setCampanhas((atuais) => [novaCampanha, ...atuais]);
+
+    setNomeNovaCampanha("");
+    setDescricaoNovaCampanha("");
+    setModalCriacaoAberto(false);
+  } catch (error) {
+    setErroCriacao(
+      error instanceof Error
+        ? error.message
+        : "Não foi possível criar a campanha.",
+    );
+  } finally {
+    setSalvandoCampanha(false);
+  }
+  }
 
   return (
     <div className="app">
@@ -381,9 +423,15 @@ const campanhasFiltradas = campanhas.filter((campanha) =>
               </p>
             </div>
 
-            <button className="primary-button">
-              <span>＋</span> Criar campanha
-            </button>
+            <button
+            className="primary-button"
+            onClick={() => {
+              setErroCriacao("");
+              setModalCriacaoAberto(true);
+            }}
+          >
+            <span>＋</span> Criar campanha
+          </button>
           </div>
 
           <div className="stats-grid">
@@ -432,8 +480,6 @@ const campanhasFiltradas = campanhas.filter((campanha) =>
                     onChange={(event) => setBusca(event.target.value)}
                   />
                 </div>
-
-                <button className="secondary-button">Ver todas ↗</button>
               </div>
             </div>
 
@@ -529,10 +575,16 @@ const campanhasFiltradas = campanhas.filter((campanha) =>
       </div>
     )}
 
-  <button className="new-campaign-card">
-    <span className="new-campaign-icon">＋</span>
-    <strong>Iniciar uma nova aventura</strong>
-    <span>Crie uma campanha e reúna seu grupo.</span>
+  <button
+  className="new-campaign-card"
+  onClick={() => {
+    setErroCriacao("");
+    setModalCriacaoAberto(true);
+  }}
+>
+  <span className="new-campaign-icon">＋</span>
+  <strong>Iniciar uma nova aventura</strong>
+  <span>Crie uma campanha e reúna seu grupo.</span>
   </button>
 </div>
 
@@ -590,6 +642,81 @@ const campanhasFiltradas = campanhas.filter((campanha) =>
 
 
           <footer className="page-footer">
+            {modalCriacaoAberto && (
+  <div className="modal-overlay">
+    <div
+      className="confirmation-modal creation-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="create-modal-title"
+    >
+      <div className="modal-icon">✦</div>
+
+      <h3 id="create-modal-title">Nova campanha</h3>
+
+      <p>
+        Toda grande aventura começa com uma história. Defina o nome
+    e registre os detalhes da sua campanha para reunir seus aventureiros.
+      </p>
+
+      <form onSubmit={salvarNovaCampanha}>
+        <div className="creation-form">
+          <label htmlFor="nome-campanha">
+            Como se chama sua aventura?
+          </label>
+
+          <input
+            id="nome-campanha"
+            type="text"
+            placeholder="Ex.: A Maldição de Strahd"
+            value={nomeNovaCampanha}
+            onChange={(event) => setNomeNovaCampanha(event.target.value)}
+            maxLength={150}
+            required
+            autoFocus
+          />
+
+          <label htmlFor="descricao-campanha">
+            Sobre esta campanha
+          </label>
+
+          <textarea
+            id="descricao-campanha"
+            placeholder="Descreva o cenário, a história, os objetivos dos aventureiros..."
+            value={descricaoNovaCampanha}
+            onChange={(event) => setDescricaoNovaCampanha(event.target.value)}
+            rows={4}
+          />
+        </div>
+
+        {erroCriacao && (
+          <p className="login-error" role="alert">
+            {erroCriacao}
+          </p>
+        )}
+
+        <div className="modal-actions">
+          <button
+            type="button"
+            className="modal-cancel-button"
+            onClick={() => setModalCriacaoAberto(false)}
+            disabled={salvandoCampanha}
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            className="modal-confirm-button"
+            disabled={salvandoCampanha}
+          >
+            {salvandoCampanha ? "Criando..." : "Criar campanha"}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+)}
             <span>COMBATFORGE</span>
             <span>Que suas histórias sejam lendárias.</span>
           </footer>

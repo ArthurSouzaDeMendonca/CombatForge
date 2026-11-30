@@ -62,3 +62,40 @@ export async function excluirCampanha(campanhaId: number): Promise<void> {
     );
   }
 }
+
+
+export async function criarCampanha(
+  nome: string,
+  descricao: string | null,
+): Promise<Campanha> {
+  const token = localStorage.getItem("combatforge_token");
+
+  if (!token) {
+    throw new Error("Sua sessão expirou. Entre novamente.");
+  }
+
+  const resposta = await fetch(`${API_URL}/campanhas/`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      nome,
+      descricao,
+    }),
+  });
+
+  const resultado = await resposta.json().catch(() => null);
+
+  if (!resposta.ok) {
+    const mensagem =
+      typeof resultado?.detail === "string"
+        ? resultado.detail
+        : "Não foi possível criar a campanha.";
+
+    throw new Error(mensagem);
+  }
+
+  return resultado as Campanha;
+}

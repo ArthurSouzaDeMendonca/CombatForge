@@ -1869,3 +1869,67 @@
     width: 100%;
   }
 }
+
+/* Janela de criação de campanha */
+
+.creation-modal {
+  width: 100%;
+  max-width: 560px;
+  padding: 36px;
+  box-sizing: border-box;
+}
+
+.creation-modal > h3 {
+  font-size: 25px;
+  margin-bottom: 10px;
+}
+
+.creation-modal > p {
+  font-size: 15px;
+  line-height: 1.6;
+  margin-bottom: 24px;
+}
+
+.creation-form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin: 26px 0;
+}
+
+.creation-form label {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  margin-top: 12px;
+}
+
+.creation-form label[for="descricao-campanha"] {
+  text-align: center;
+  margin-top: 18px;
+  margin-bottom: 4px;
+}
+
+.creation-form input,
+.creation-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border-radius: 9px;
+  font-size: 15px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.creation-form input {
+  min-height: 48px;
+  background: transparent;
+}
+
+.creation-form textarea {
+  min-height: 180px;
+  line-height: 1.6;
+  background: transparent;
+}
