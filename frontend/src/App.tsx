@@ -1,5 +1,12 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  entrar,
+  cadastrar,
+  obterUsuarioAtual,
+  sair,
+  type Usuario,
+} from "./services/auth";
 import "./App.css";
 
 type Campanha = {
@@ -33,18 +40,41 @@ const campanhas: Campanha[] = [
   },
 ];
 
-function Login({ onLogin }: { onLogin: () => void }) {
+
+function Login({ onLogin }: { onLogin: (usuario: Usuario) => void }) {
   const [modoCadastro, setModoCadastro] = useState(false);
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [mostrarSenha, setMostrarSenha] = useState(false);
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState("");
 
-  function enviarFormulario(event: React.FormEvent<HTMLFormElement>) {
+  async function enviarFormulario(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    // Login temporário: ainda não valida com o backend.
-    onLogin();
+    setErro("");
+    setCarregando(true);
+
+    try {
+      let usuario: Usuario;
+
+      if (modoCadastro) {
+        usuario = await cadastrar(nome.trim(), email.trim(), senha);
+      } else {
+        usuario = await entrar(email.trim(), senha);
+      }
+
+      onLogin(usuario);
+    } catch (error) {
+      setErro(
+        error instanceof Error
+          ? error.message
+          : "Ocorreu um erro ao tentar entrar.",
+      );
+    } finally {
+      setCarregando(false);
+    }
   }
 
   return (
@@ -90,6 +120,7 @@ function Login({ onLogin }: { onLogin: () => void }) {
                 value={nome}
                 onChange={(event) => setNome(event.target.value)}
                 required
+                maxLength={100}
               />
             </div>
           )}
@@ -118,7 +149,8 @@ function Login({ onLogin }: { onLogin: () => void }) {
                 value={senha}
                 onChange={(event) => setSenha(event.target.value)}
                 required
-                minLength={8}
+                minLength={modoCadastro ? 8 : 1}
+                maxLength={128}
               />
 
               <button
@@ -130,9 +162,11 @@ function Login({ onLogin }: { onLogin: () => void }) {
               </button>
             </div>
 
-            <small className="password-hint">
-              A senha deve ter pelo menos 8 caracteres.
-            </small>
+            {modoCadastro && (
+              <small className="password-hint">
+                A senha deve ter pelo menos 8 caracteres.
+              </small>
+            )}
           </div>
 
           {!modoCadastro && (
@@ -154,9 +188,24 @@ function Login({ onLogin }: { onLogin: () => void }) {
             </div>
           )}
 
-          <button type="submit" className="login-submit-button">
-            {modoCadastro ? "Criar conta" : "Entrar"}
-            <span>→</span>
+          {erro && (
+            <p className="login-error" role="alert">
+              {erro}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className="login-submit-button"
+            disabled={carregando}
+          >
+            {carregando
+              ? "Aguarde..."
+              : modoCadastro
+                ? "Criar conta"
+                : "Entrar"}
+
+            {!carregando && <span>→</span>}
           </button>
         </form>
 
@@ -169,7 +218,11 @@ function Login({ onLogin }: { onLogin: () => void }) {
 
           <button
             type="button"
-            onClick={() => setModoCadastro(!modoCadastro)}
+            disabled={carregando}
+            onClick={() => {
+              setModoCadastro(!modoCadastro);
+              setErro("");
+            }}
           >
             {modoCadastro ? "Entrar" : "Criar conta"}
           </button>
@@ -192,7 +245,8 @@ function Login({ onLogin }: { onLogin: () => void }) {
   );
 }
 
-function Dashboard({ onLogout }: { onLogout: () => void }) {
+
+function Dashboard({ onLogout, usuario }: { onLogout: () => void; usuario: Usuario; }) {
   const [pagina, setPagina] = useState("Visão geral");
   const [busca, setBusca] = useState("");
 
@@ -235,10 +289,12 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
 
         <div className="sidebar-bottom">
           <div className="user-card">
-            <div className="avatar">A</div>
+            <div className="avatar">
+              {usuario.nome.charAt(0).toUpperCase()}
+            </div>
 
             <div className="user-info">
-              <strong>Arthur</strong>
+              <strong>{usuario.nome}</strong>
               <span>Mestre de RPG</span>
             </div>
 
@@ -267,7 +323,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
               Sistema online
             </span>
 
-            <div className="top-avatar">A</div>
+            <div className="avatar">{usuario.nome.charAt(0).toUpperCase()}</div>
           </div>
         </header>
 
@@ -275,7 +331,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
           <div className="welcome-section">
             <div>
               <div className="eyebrow">SEU CENTRO DE COMANDO</div>
-              <h2>Bem-vindo de volta, Arthur</h2>
+              <h2>Bem-vindo de volta, {usuario.nome}</h2>
               <p>
                 Prepare suas aventuras. Suas próximas lendas começam aqui.
               </p>
@@ -401,14 +457,50 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
   );
 }
 
-function App() {
-  const [logado, setLogado] = useState(false);
 
-  if (!logado) {
-    return <Login onLogin={() => setLogado(true)} />;
+function App() {
+  const [usuario, setUsuario] = useState<Usuario | null>(null);
+  const [verificandoSessao, setVerificandoSessao] = useState(true);
+
+  useEffect(() => {
+    async function verificarSessao() {
+      try {
+        const usuarioAtual = await obterUsuarioAtual();
+        setUsuario(usuarioAtual);
+      } catch {
+        sair();
+        setUsuario(null);
+      } finally {
+        setVerificandoSessao(false);
+      }
+    }
+
+    verificarSessao();
+  }, []);
+
+  function fazerLogout() {
+    sair();
+    setUsuario(null);
   }
 
-  return <Dashboard onLogout={() => setLogado(false)} />;
+  if (verificandoSessao) {
+    return (
+      <div className="loading-screen">
+        Carregando CombatForge...
+      </div>
+    );
+  }
+
+  if (!usuario) {
+    return <Login onLogin={setUsuario} />;
+  }
+
+  return (
+    <Dashboard
+      usuario={usuario}
+      onLogout={fazerLogout}
+    />
+  );
 }
 
 export default App;
