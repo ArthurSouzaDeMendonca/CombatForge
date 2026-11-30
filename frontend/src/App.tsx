@@ -297,14 +297,6 @@ function Dashboard({ onLogout, usuario }: { onLogout: () => void; usuario: Usuar
               <strong>{usuario.nome}</strong>
               <span>Mestre de RPG</span>
             </div>
-
-            <button
-              className="user-menu"
-              title="Sair"
-              onClick={onLogout}
-            >
-              ↪
-            </button>
           </div>
         </div>
       </aside>
@@ -323,7 +315,17 @@ function Dashboard({ onLogout, usuario }: { onLogout: () => void; usuario: Usuar
               Sistema online
             </span>
 
-            <div className="avatar">{usuario.nome.charAt(0).toUpperCase()}</div>
+            <div className="avatar">
+              {usuario.nome.charAt(0).toUpperCase()}
+            </div>
+
+            <button
+              className="topbar-logout"
+              onClick={onLogout}
+              title="Sair da conta"
+            >
+              ↪ Sair
+            </button>
           </div>
         </header>
 
