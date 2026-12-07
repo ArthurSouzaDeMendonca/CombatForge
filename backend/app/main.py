@@ -20,6 +20,8 @@ from app.routers import (
     condicao_router,
     condicao_aplicada_router,
     campanha_criatura_router,
+    especie_router,
+    antecedente_router,
 )
 
 from fastapi.middleware.cors import CORSMiddleware                        
@@ -55,6 +57,8 @@ app.include_router(condicao_aplicada_router.router)
 app.include_router(campanha_criatura_router.router)
 app.include_router(habilidade_catalogo_router.router)
 app.include_router(personagem_habilidade_router.router)
+app.include_router(especie_router.router)
+app.include_router(antecedente_router.router)
 
 
 @app.get("/")
