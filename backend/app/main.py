@@ -9,7 +9,7 @@ from app.routers import (
     autenticacao_router,
     personagem_router,
     criatura_router,
-    magia_router,
+    magia_catalogo_router,
     equipamento_router,
     habilidade_router,
     habilidade_catalogo_router,
@@ -42,7 +42,7 @@ app.include_router(usuario_router.router)
 app.include_router(autenticacao_router.router)
 app.include_router(personagem_router.router)
 app.include_router(criatura_router.router)
-app.include_router(magia_router.router)
+app.include_router(magia_catalogo_router.router)
 app.include_router(equipamento_router.router)
 app.include_router(habilidade_router.router)
 app.include_router(campanha_router.router)

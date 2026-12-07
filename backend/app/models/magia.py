@@ -1,19 +1,21 @@
-
-from sqlalchemy import Boolean, ForeignKey, Integer, String, Text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
 
 
-class Magia(Base):
-    __tablename__ = "magias"
+class MagiaCatalogo(Base):
+    __tablename__ = "magias_catalogo"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-
-    personagem_id: Mapped[int] = mapped_column(
-        ForeignKey("personagens.id", ondelete="CASCADE"),
-        nullable=False,
-    )
 
     nome: Mapped[str] = mapped_column(
         String(100),
@@ -25,32 +27,17 @@ class Magia(Base):
         nullable=False,
     )
 
-    descricao: Mapped[str | None] = mapped_column(
-        Text,
-        nullable=True,
-    )
-
-    formula_dano: Mapped[str | None] = mapped_column(
+    escola: Mapped[str | None] = mapped_column(
         String(50),
         nullable=True,
     )
 
-    formula_cura: Mapped[str | None] = mapped_column(
-        String(50),
-        nullable=True,
-    )
-
-    tipo_dano: Mapped[str | None] = mapped_column(
-        String(30),
-        nullable=True,
-    )
-
-    alcance: Mapped[str | None] = mapped_column(
+    tempo_conjuracao: Mapped[str | None] = mapped_column(
         String(100),
         nullable=True,
     )
 
-    duracao: Mapped[str | None] = mapped_column(
+    alcance: Mapped[str | None] = mapped_column(
         String(100),
         nullable=True,
     )
@@ -60,8 +47,76 @@ class Magia(Base):
         nullable=True,
     )
 
+    materiais: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    duracao: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+
     concentracao: Mapped[bool] = mapped_column(
         Boolean,
-        default=False,
         nullable=False,
+        default=False,
+    )
+
+    ritual: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+    )
+
+    descricao: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    formula_dano: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+
+    formula_cura: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+
+    tipo_dano: Mapped[str | None] = mapped_column(
+        String(30),
+        nullable=True,
+    )
+
+    efeitos_por_circulo: Mapped[dict] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+    )
+
+    oficial: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+    )
+
+    usuario_id: Mapped[int | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="CASCADE"),
+        nullable=True,
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "nivel BETWEEN 0 AND 9",
+            name="ck_magia_nivel",
+        ),
+        CheckConstraint(
+            """
+            (oficial = TRUE AND usuario_id IS NULL)
+            OR
+            (oficial = FALSE AND usuario_id IS NOT NULL)
+            """,
+            name="ck_magia_catalogo_autoria",
+        ),
     )
