@@ -18,5 +18,7 @@ from app.models.campanha_criatura import CampanhaCriatura
 from app.models.solicitacao_campanha import SolicitacaoCampanha
 from app.models.habilidade_catalogo import HabilidadeCatalogo
 from app.models.personagem_habilidade import PersonagemHabilidade
+from app.models.personagem_classe import PersonagemClasse
+from app.models.personagem_classe_progressao import PersonagemClasseProgressao
 from app.models.especie import Especie
 from app.models.antecedente import Antecedente

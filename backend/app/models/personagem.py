@@ -1,10 +1,13 @@
-
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
+
+if TYPE_CHECKING:
+    from app.models.personagem_classe import PersonagemClasse
 
 
 class Personagem(Base):
@@ -17,20 +20,9 @@ class Personagem(Base):
         nullable=False,
     )
 
-    nome: Mapped[str] = mapped_column(
-        String(100),
-        nullable=False,
-    )
-
-    raca: Mapped[str] = mapped_column(
-        String(50),
-        nullable=False,
-    )
-
-    classe: Mapped[str] = mapped_column(
-        String(50),
-        nullable=False,
-    )
+    nome: Mapped[str] = mapped_column(String(100), nullable=False)
+    raca: Mapped[str] = mapped_column(String(50), nullable=False)
+    classe: Mapped[str] = mapped_column(String(50), nullable=False)
 
     nivel: Mapped[int] = mapped_column(
         Integer,
@@ -45,18 +37,18 @@ class Personagem(Base):
     sabedoria: Mapped[int] = mapped_column(Integer, nullable=False)
     carisma: Mapped[int] = mapped_column(Integer, nullable=False)
 
-    pv_maximo: Mapped[int] = mapped_column(
-        Integer,
-        nullable=False,
-    )
-
-    pv_atual: Mapped[int] = mapped_column(
-        Integer,
-        nullable=False,
-    )
+    pv_maximo: Mapped[int] = mapped_column(Integer, nullable=False)
+    pv_atual: Mapped[int] = mapped_column(Integer, nullable=False)
 
     data_criacao: Mapped[datetime] = mapped_column(
         DateTime,
         server_default=func.now(),
         nullable=False,
+    )
+
+    classes: Mapped[list["PersonagemClasse"]] = relationship(
+        "PersonagemClasse",
+        back_populates="personagem",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )
