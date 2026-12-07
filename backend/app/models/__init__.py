@@ -6,6 +6,7 @@ from app.models.classe import Classe
 from app.models.magia import MagiaCatalogo
 from app.models.magia_classe import MagiaClasse
 from app.models.personagem_magia import PersonagemMagia
+from app.models.personagem_espaco_magia import PersonagemEspacoMagia
 from app.models.equipamento import Equipamento
 from app.models.habilidade import Habilidade
 from app.models.criatura import Criatura

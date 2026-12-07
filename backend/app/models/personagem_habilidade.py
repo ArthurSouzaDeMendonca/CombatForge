@@ -3,6 +3,7 @@ from sqlalchemy import (
     CheckConstraint,
     ForeignKey,
     Integer,
+    String,
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -35,6 +36,12 @@ class PersonagemHabilidade(Base):
         nullable=True,
     )
 
+    recuperacao: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="DESCANSO_LONGO",
+    )
+
     __table_args__ = (
         UniqueConstraint(
             "personagem_id",
@@ -48,5 +55,9 @@ class PersonagemHabilidade(Base):
         CheckConstraint(
             "usos_atuais IS NULL OR usos_atuais >= 0",
             name="ck_personagem_habilidade_usos_atuais",
+        ),
+        CheckConstraint(
+            "recuperacao IN ('DESCANSO_CURTO', 'DESCANSO_LONGO', 'NENHUMA')",
+            name="ck_personagem_habilidade_recuperacao",
         ),
     )
