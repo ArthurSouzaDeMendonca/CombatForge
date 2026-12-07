@@ -1933,3 +1933,108 @@
   line-height: 1.6;
   background: transparent;
 }
+
+.welcome-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.secondary-button {
+  padding: 12px 20px;
+  border: 1px solid #9d8256;
+  border-radius: 8px;
+  background: #e8d8b8;
+  color: #493b2d;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.secondary-button:hover {
+  background: #ddc69c;
+}
+
+.campaign-found {
+  padding: 16px;
+  margin: 20px 0;
+  border: 1px solid #bba47a;
+  border-radius: 8px;
+  background: #e8d8b8;
+  color: #493b2d;
+}
+
+.campaign-found h4 {
+  margin: 0 0 8px;
+}
+
+.campaign-found p {
+  margin: 6px 0;
+  line-height: 1.5;
+}
+
+.creation-form select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #bba47a;
+  border-radius: 7px;
+  background: #e8d8b8;
+  color: #493b2d;
+  font: inherit;
+}
+
+.welcome-section {
+  align-items: center;
+}
+
+.welcome-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-left: auto;
+  margin-top: -10px;
+  flex-shrink: 0;
+}
+
+/* Mesmo visual para os dois botões */
+
+.welcome-actions .primary-button,
+.welcome-actions .secondary-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 13px 18px;
+  border: 1px solid #b99b61;
+  border-radius: 8px;
+  color: #1a1720;
+  background: linear-gradient(135deg, #e2c991, #b99b61);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 5px 20px #b99b6118;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.welcome-actions .primary-button:hover,
+.welcome-actions .secondary-button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+/* Ajuste para telas menores */
+
+@media (max-width: 760px) {
+  .welcome-actions {
+    align-self: flex-end;
+    margin-top: -8px;
+    margin-left: 0;
+  }
+}
+/* Sobe os botões da visão geral */
+
+.welcome-actions {
+  transform: translateY(-18px);
+}
+

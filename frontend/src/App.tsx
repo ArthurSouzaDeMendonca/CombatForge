@@ -12,7 +12,12 @@ import {
   listarCampanhas,
   criarCampanha,
   excluirCampanha,
+  buscarCampanhaPorCodigo,
+  listarMeusPersonagens,
+  solicitarEntradaCampanha,
   type Campanha,
+  type CampanhaEncontrada,
+  type Personagem
 } from "./services/campanhas";
 
 function Login({ onLogin }: { onLogin: (usuario: Usuario) => void }) {
@@ -241,6 +246,20 @@ const [descricaoNovaCampanha, setDescricaoNovaCampanha] = useState("");
 const [salvandoCampanha, setSalvandoCampanha] = useState(false);
 const [erroCriacao, setErroCriacao] = useState("");
 
+const [modalEntradaAberto, setModalEntradaAberto] = useState(false);
+const [codigoConvite, setCodigoConvite] = useState("");
+const [campanhaEncontrada, setCampanhaEncontrada] =
+  useState<CampanhaEncontrada | null>(null);
+
+const [personagensDisponiveis, setPersonagensDisponiveis] =
+  useState<Personagem[]>([]);
+
+const [personagemSelecionado, setPersonagemSelecionado] = useState("");
+const [buscandoCampanha, setBuscandoCampanha] = useState(false);
+const [enviandoSolicitacao, setEnviandoSolicitacao] = useState(false);
+const [erroEntrada, setErroEntrada] = useState("");
+const [sucessoEntrada, setSucessoEntrada] = useState(false);
+
   useEffect(() => {
     async function carregarCampanhas() {
       try {
@@ -344,7 +363,69 @@ const campanhasFiltradas = campanhas.filter((campanha) =>
     setSalvandoCampanha(false);
   }
   }
+  async function buscarCampanhaConvite() {
+  setErroEntrada("");
+  setCampanhaEncontrada(null);
+  setPersonagensDisponiveis([]);
+  setPersonagemSelecionado("");
+  setSucessoEntrada(false);
 
+  const codigo = codigoConvite.trim();
+
+  if (codigo.length !== 12) {
+    setErroEntrada("O código de convite deve ter 12 caracteres.");
+    return;
+  }
+
+  setBuscandoCampanha(true);
+
+  try {
+    const campanha = await buscarCampanhaPorCodigo(codigo);
+    const personagens = await listarMeusPersonagens();
+
+    setCampanhaEncontrada(campanha);
+    setPersonagensDisponiveis(personagens);
+  } catch (error) {
+    setErroEntrada(
+      error instanceof Error
+        ? error.message
+        : "Não foi possível buscar a campanha.",
+    );
+  } finally {
+    setBuscandoCampanha(false);
+  }
+}
+
+async function enviarSolicitacaoEntrada(
+  event: React.FormEvent<HTMLFormElement>,
+) {
+  event.preventDefault();
+  setErroEntrada("");
+
+  if (!personagemSelecionado) {
+    setErroEntrada("Selecione um personagem.");
+    return;
+  }
+
+  setEnviandoSolicitacao(true);
+
+  try {
+    await solicitarEntradaCampanha(
+      codigoConvite,
+      Number(personagemSelecionado),
+    );
+
+    setSucessoEntrada(true);
+  } catch (error) {
+    setErroEntrada(
+      error instanceof Error
+        ? error.message
+        : "Não foi possível enviar a solicitação.",
+    );
+  } finally {
+    setEnviandoSolicitacao(false);
+  }
+}
   return (
     <div className="app">
       <aside className="sidebar">
@@ -415,23 +496,40 @@ const campanhasFiltradas = campanhas.filter((campanha) =>
 
         <section className="page-content">
           <div className="welcome-section">
-            <div>
-              <div className="eyebrow">SEU CENTRO DE COMANDO</div>
-              <h2>Bem-vindo de volta, {usuario.nome}</h2>
-              <p>
-                Prepare suas aventuras. Suas próximas lendas começam aqui.
-              </p>
-            </div>
+  <div>
+    <div className="eyebrow">SEU CENTRO DE AVENTURAS</div>
 
-            <button
-            className="primary-button"
-            onClick={() => {
-              setErroCriacao("");
-              setModalCriacaoAberto(true);
-            }}
-          >
-            <span>＋</span> Criar campanha
-          </button>
+    <h2>Bem-vindo, {usuario.nome}!</h2>
+
+    <p>
+      Prepare-se para novas aventuras e histórias lendárias.
+    </p>
+  </div>
+
+            <div className="welcome-actions">
+              <button
+                className="primary-button"
+                onClick={() => {
+                  setErroEntrada("");
+                  setCodigoConvite("");
+                  setCampanhaEncontrada(null);
+                  setSucessoEntrada(false);
+                  setModalEntradaAberto(true);
+                }}
+              >
+                Entrar em campanha
+              </button>
+
+              <button
+                className="primary-button"
+                onClick={() => {
+                  setErroCriacao("");
+                  setModalCriacaoAberto(true);
+                }}
+              >
+                <span>＋</span> Criar campanha
+              </button>
+            </div>
           </div>
 
           <div className="stats-grid">
@@ -642,6 +740,162 @@ const campanhasFiltradas = campanhas.filter((campanha) =>
 
 
           <footer className="page-footer">
+
+{modalEntradaAberto && (
+  <div className="modal-overlay">
+    <div
+      className="confirmation-modal creation-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="join-modal-title"
+    >
+      <div className="modal-icon">⚔</div>
+
+      <h3 id="join-modal-title">Entrar em campanha</h3>
+
+      {sucessoEntrada ? (
+        <>
+          <p>
+            Sua solicitação para participar de{" "}
+            <strong>{campanhaEncontrada?.nome}</strong> foi enviada!
+          </p>
+
+          <p>
+            Agora é só aguardar a aprovação do Mestre.
+          </p>
+
+          <div className="modal-actions">
+            <button
+              className="modal-confirm-button"
+              onClick={() => setModalEntradaAberto(false)}
+            >
+              Entendi
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p>
+            Informe o código de convite recebido do Mestre
+            para encontrar a campanha.
+          </p>
+
+          <div className="creation-form">
+            <label htmlFor="codigo-convite">
+              Código de convite
+            </label>
+
+            <input
+              id="codigo-convite"
+              type="text"
+              placeholder="Ex.: A1B2C3D4E5F6"
+              value={codigoConvite}
+              onChange={(event) => {
+                setCodigoConvite(event.target.value.toUpperCase());
+                setCampanhaEncontrada(null);
+                setErroEntrada("");
+              }}
+              maxLength={12}
+            />
+          </div>
+
+          <div className="modal-actions">
+          <button
+            type="button"
+            className="modal-cancel-button"
+            onClick={buscarCampanhaConvite}
+            disabled={buscandoCampanha}
+          >
+            {buscandoCampanha ? "Buscando..." : "Buscar campanha"}
+          </button>
+</div>
+
+          {campanhaEncontrada && (
+            <form onSubmit={enviarSolicitacaoEntrada}>
+              <div className="campaign-found">
+                <h4>{campanhaEncontrada.nome}</h4>
+
+                <p>
+                  Mestre: {campanhaEncontrada.nome_mestre}
+                </p>
+
+                <p>
+                  {campanhaEncontrada.descricao ||
+                    "Esta campanha não possui descrição."}
+                </p>
+              </div>
+
+              <div className="creation-form">
+                <label htmlFor="personagem-entrada">
+                  Escolha seu personagem
+                </label>
+
+                <select
+                  id="personagem-entrada"
+                  value={personagemSelecionado}
+                  onChange={(event) =>
+                    setPersonagemSelecionado(event.target.value)
+                  }
+                  required
+                >
+                  <option value="">Selecione um personagem</option>
+
+                  {personagensDisponiveis.map((personagem) => (
+                    <option
+                      key={personagem.id}
+                      value={personagem.id}
+                    >
+                      {personagem.nome} — {personagem.raca} {personagem.classe}
+                    </option>
+                  ))}
+                </select>
+
+                {personagensDisponiveis.length === 0 && (
+                  <p>
+                    Você ainda não possui personagens cadastrados.
+                  </p>
+                )}
+              </div>
+
+              <div className="modal-actions">
+                <button
+                  type="submit"
+                  className="modal-confirm-button"
+                  disabled={
+                    enviandoSolicitacao ||
+                    personagensDisponiveis.length === 0
+                  }
+                >
+                  {enviandoSolicitacao
+                    ? "Enviando..."
+                    : "Solicitar entrada"}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {erroEntrada && (
+            <p className="login-error" role="alert">
+              {erroEntrada}
+            </p>
+          )}
+
+          <div className="modal-actions">
+            <button
+              type="button"
+              className="modal-cancel-button"
+              onClick={() => setModalEntradaAberto(false)}
+              disabled={enviandoSolicitacao}
+            >
+              Fechar
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  </div>
+)}
+
             {modalCriacaoAberto && (
   <div className="modal-overlay">
     <div
